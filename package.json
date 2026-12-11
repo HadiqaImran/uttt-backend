@@ -1,0 +1,32 @@
+{
+  "name": "uttt-backend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ultimate Tic Tac Toe backend (Group 8): game engine package and REST API",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "npm run dev -w apps/server",
+    "start": "npm start -w apps/server",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/server --noEmit",
+    "test": "vitest run",
+    "pack:engine": "node -e \"require('fs').mkdirSync('release',{recursive:true})\" && npm pack -w packages/engine --pack-destination release",
+    "tournament": "tsx tools/tournament.ts",
+    "golden": "tsx tools/make-golden.ts",
+    "loadtest": "tsx tools/loadtest.ts",
+    "trace": "tsx tools/trace.ts",
+    "scorecard": "tsx tools/scorecard.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
