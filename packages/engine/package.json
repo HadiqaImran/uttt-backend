@@ -1,0 +1,10 @@
+{
+  "name": "@uttt/engine",
+  "version": "1.0.0",
+  "description": "Ultimate Tic Tac Toe rules, AI and analysis. Runs on the server and in the browser.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src"]
+}
