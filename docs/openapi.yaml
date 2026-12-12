@@ -1,0 +1,98 @@
+openapi: 3.0.3
+info: { title: Ultimate Tic-Tac-Toe API, version: 1.0.0, description: "Shared contract between the Frontend and Backend teams. All indices are 0 to 8, numbered row by row from the top left." }
+servers: [{ url: /api/v1 }]
+paths:
+  /games:
+    post:
+      summary: Create a game. The engine picks the first player at random unless firstPlayer is sent.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CreateGame' } } } }
+      responses: { '201': { $ref: '#/components/responses/Game' }, '400': { $ref: '#/components/responses/Error' } }
+  /games/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { summary: Get current state, responses: { '200': { $ref: '#/components/responses/Game' }, '404': { $ref: '#/components/responses/Error' } } }
+    delete: { summary: End and discard a game, responses: { '204': { description: Removed }, '404': { $ref: '#/components/responses/Error' } } }
+  /games/{id}/moves:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Submit a human move. Re-sending an applied move returns the current state unchanged.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MoveRequest' } } } }
+      responses: { '200': { $ref: '#/components/responses/Game' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '422': { $ref: '#/components/responses/Error' } }
+  /games/{id}/ai-move:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Play the AI's turn. Call whenever awaitingAi is true, including for the AI's opening move. Safe to retry.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [moveNumber], properties: { moveNumber: { type: integer } } } } } }
+      responses: { '200': { $ref: '#/components/responses/Game' }, '409': { $ref: '#/components/responses/Error' } }
+  /games/{id}/legal-moves:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { summary: List legal moves, responses: { '200': { description: Legal moves } } }
+  /games/{id}/hint:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { summary: Suggest a move for the human to play, responses: { '200': { description: A move, content: { application/json: { schema: { $ref: '#/components/schemas/Move' } } } } } }
+  /games/{id}/analysis:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { summary: Winning chances and turning points for a finished game, responses: { '200': { description: Analysis }, '409': { $ref: '#/components/responses/Error' } } }
+  /games/{id}/restart:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post: { summary: Replace this game with a new one using the same mode and difficulty. The old ID stops working., responses: { '201': { $ref: '#/components/responses/Game' } } }
+  /games/{id}/replay:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Save a finished game as an anonymous replay. Names and uploaded pictures are never sent.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [marks], properties: { marks: { type: object, properties: { X: { $ref: '#/components/schemas/SharedMark' }, O: { $ref: '#/components/schemas/SharedMark' } } } } } } } }
+      responses: { '201': { description: "Replay with its code" }, '409': { $ref: '#/components/responses/Error' } }
+  /replays/{code}:
+    parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+    get: { summary: Load a saved replay, responses: { '200': { description: Replay }, '404': { $ref: '#/components/responses/Error' } } }
+  /health:
+    get: { summary: Liveness check, responses: { '200': { description: OK } } }
+components:
+  parameters: { id: { name: id, in: path, required: true, schema: { type: string } } }
+  responses:
+    Game: { description: Game state, content: { application/json: { schema: { $ref: '#/components/schemas/Game' } } } }
+    Error: { description: Error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Player: { type: string, enum: [X, O] }
+    Move: { type: object, required: [subBoard, cell], properties: { subBoard: { type: integer, minimum: 0, maximum: 8 }, cell: { type: integer, minimum: 0, maximum: 8 } } }
+    SharedMark: { type: object, required: [kind, value], properties: { kind: { type: string, enum: [text, emoji, sticker] }, value: { type: string, maxLength: 32 } } }
+    CreateGame:
+      type: object
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [TWO_PLAYER, VS_AI] }
+        difficulty: { type: string, enum: [EASY, MEDIUM, HARD], description: Required for VS_AI }
+        humanSymbol: { $ref: '#/components/schemas/Player' }
+        firstPlayer: { $ref: '#/components/schemas/Player' }
+    MoveRequest:
+      allOf:
+        - { $ref: '#/components/schemas/Move' }
+        - { type: object, required: [player, moveNumber], properties: { player: { $ref: '#/components/schemas/Player' }, moveNumber: { type: integer, description: "Number of moves played when this move was chosen" } } }
+    Game:
+      type: object
+      properties:
+        gameId: { type: string }
+        mode: { type: string }
+        difficulty: { type: string, nullable: true }
+        humanSymbol: { type: string, nullable: true }
+        aiSymbol: { type: string, nullable: true }
+        cells: { type: array, minItems: 81, maxItems: 81, description: "index = subBoard * 9 + cell", items: { $ref: '#/components/schemas/Player' } }
+        subBoards: { type: array, items: { type: string, enum: [OPEN, WON_X, WON_O, DRAWN] } }
+        currentPlayer: { $ref: '#/components/schemas/Player' }
+        firstPlayer: { $ref: '#/components/schemas/Player' }
+        activeSubBoard: { type: integer, nullable: true, description: null means a free move }
+        status: { type: string, enum: [IN_PROGRESS, X_WON, O_WON, DRAW] }
+        winner: { type: string, nullable: true }
+        winningLine: { type: array, nullable: true, items: { type: integer } }
+        lastMove: { type: object, nullable: true }
+        moveNumber: { type: integer }
+        awaitingAi: { type: boolean }
+        legalMoves: { type: array, items: { $ref: '#/components/schemas/Move' } }
+        history: { type: array, items: { type: object } }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, enum: [INVALID_INPUT, INVALID_MODE, INVALID_DIFFICULTY, INVALID_SYMBOL, GAME_NOT_FOUND, GAME_OVER, NOT_YOUR_TURN, CELL_OCCUPIED, SUB_BOARD_CLOSED, WRONG_SUB_BOARD, STALE_MOVE, NOT_FINISHED, INTERNAL_ERROR] }
+            message: { type: string }
