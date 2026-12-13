@@ -1,0 +1,33 @@
+{
+ "rows": [
+  {
+   "stronger": "MEDIUM",
+   "weaker": "EASY",
+   "games": 100,
+   "wins": 87,
+   "losses": 4,
+   "draws": 9,
+   "winRate": 0.87
+  },
+  {
+   "stronger": "HARD",
+   "weaker": "EASY",
+   "games": 100,
+   "wins": 100,
+   "losses": 0,
+   "draws": 0,
+   "winRate": 1
+  },
+  {
+   "stronger": "HARD",
+   "weaker": "MEDIUM",
+   "games": 100,
+   "wins": 99,
+   "losses": 0,
+   "draws": 1,
+   "winRate": 0.99
+  }
+ ],
+ "hardMoveMsAvg": 205.62722743176536,
+ "hardMoveMsMax": 405.84337000000005
+}
